@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>千绣万珠|漫画版</title>
+    <style>
+        /* ===== 全局重置 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #f0f2f5;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 12px;
+            color: #1f2329;
+        }
+
+        /* ===== 漫画册主体 ===== */
+        .comic-book {
+            width: 100%;
+            max-width: 900px;
+            background: #ffffff;
+            border-radius: 16px;
+            border: 1px solid #e4e7ed;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ===== 标题栏 ===== */
+        .book-header {
+            padding: 14px 20px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #eef0f4;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .book-title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #1f2329;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .book-title span { font-size: 1.2rem; }
+
+        .page-indicator {
+            background: #f0f2f5;
+            padding: 5px 14px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-variant-numeric: tabular-nums;
+            color: #5a6478;
+            letter-spacing: 0.3px;
+        }
+
+        .page-indicator strong {
+            color: #1f2329;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        /* ===== 画框区域 ===== */
+        .comic-viewport {
+            position: relative;
+            background: #f7f8fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            aspect-ratio: 3 / 4;
+            overflow: hidden;
+            touch-action: pan-y;
+        }
+
+        .comic-stage {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+
+        .comic-image {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            border-radius: 12px;
+            background: #eef0f4;
+            transition: opacity 0.2s ease;
+            display: block;
+        }
+
+        .comic-image.fade-in { animation: fadeIn 0.25s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0.4; }
+            to { opacity: 1; }
+        }
+
+        /* ===== 封面页 ===== */
+        .cover-page {
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid #e4e7ed;
+            display: flex;
+            flex-direction: column;
+            padding: 32px 28px;
+            gap: 16px;
+            overflow-y: auto;
+        }
+
+        .cover-page.editing { background: #fafbfc; }
+
+        .cover-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+
+        .cover-badge {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #5a6478;
+            background: #f0f2f5;
+            padding: 3px 10px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .cover-edit-hint {
+            font-size: 0.72rem;
+            color: #9aa2b1;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .cover-edit-hint::before {
+            content: '✎';
+            font-size: 0.85rem;
+        }
+
+        .cover-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .cover-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #9aa2b1;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+
+        .cover-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1f2329;
+            line-height: 1.25;
+            outline: none;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            resize: none;
+            width: 100%;
+            padding: 2px 0;
+            border-bottom: 2px solid transparent;
+            transition: border-color 0.15s ease;
+            word-break: break-word;
+        }
+
+        .cover-title:focus { border-bottom-color: #1f2329; }
+
+        .cover-title:empty::before {
+            content: attr(data-placeholder);
+            color: #c4cad4;
+            pointer-events: none;
+        }
+
+        .cover-subtitle {
+            font-size: 1rem;
+            font-weight: 500;
+            color: #5a6478;
+            line-height: 1.4;
+            outline: none;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            width: 100%;
+            padding: 2px 0;
+            border-bottom: 2px solid transparent;
+            transition: border-color 0.15s ease;
+            word-break: break-word;
+        }
+
+        .cover-subtitle:focus { border-bottom-color: #cfd4dc; }
+
+        .cover-subtitle:empty::before {
+            content: attr(data-placeholder);
+            color: #c4cad4;
+            pointer-events: none;
+        }
+
+        .cover-divider {
+            height: 1px;
+            background: #eef0f4;
+            margin: 4px 0;
+        }
+
+        .cover-description {
+            font-size: 0.88rem;
+            color: #5a6478;
+            line-height: 1.7;
+            outline: none;
+            border: none;
+            background: transparent;
+            font-family: inherit;
+            resize: none;
+            width: 100%;
+            min-height: 80px;
+            flex: 1;
+            padding: 2px 0;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            transition: border-color 0.15s ease, background 0.15s ease;
+            word-break: break-word;
+            overflow-y: auto;
+        }
+
+        .cover-description:focus {
+            border-color: #e4e7ed;
+            background: #ffffff;
+            padding: 8px 10px;
+        }
+
+        .cover-description:empty::before {
+            content: attr(data-placeholder);
+            color: #c4cad4;
+            pointer-events: none;
+        }
+
+        .cover-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid #eef0f4;
+            font-size: 0.75rem;
+            color: #9aa2b1;
+        }
+
+        .cover-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* ===== 导航按钮 ===== */
+        .nav-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: #ffffff;
+            border: 1px solid #e4e7ed;
+            color: #1f2329;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+            z-index: 10;
+            user-select: none;
+        }
+
+        .nav-btn:hover:not(:disabled) {
+            background: #f0f2f5;
+            border-color: #cfd4dc;
+        }
+
+        .nav-btn:active:not(:disabled) { background: #e4e7ed; }
+        .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; pointer-events: none; }
+
+        .nav-btn.prev { left: 12px; }
+        .nav-btn.next { right: 12px; }
+
+        /* ===== 底部控制栏 ===== */
+        .book-footer {
+            padding: 14px 20px;
+            background: #ffffff;
+            border-top: 1px solid #eef0f4;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .thumbnails {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 2px 0 6px;
+            scrollbar-width: thin;
+            scrollbar-color: #cfd4dc #f0f2f5;
+            scroll-behavior: smooth;
+        }
+
+        .thumbnails::-webkit-scrollbar { height: 4px; }
+        .thumbnails::-webkit-scrollbar-track { background: #f0f2f5; border-radius: 4px; }
+        .thumbnails::-webkit-scrollbar-thumb { background: #cfd4dc; border-radius: 4px; }
+
+        .thumb-item {
+            flex: 0 0 58px;
+            height: 58px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid transparent;
+            transition: border-color 0.15s ease, opacity 0.15s ease;
+            cursor: pointer;
+            background: #f0f2f5;
+            opacity: 0.55;
+            position: relative;
+        }
+
+        .thumb-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .thumb-item.active {
+            border-color: #1f2329;
+            opacity: 1;
+        }
+
+        .thumb-item:hover { opacity: 0.85; }
+
+        .thumb-item.thumb-cover {
+            background: #1f2329;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+            text-align: center;
+            line-height: 1.2;
+            padding: 4px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 3px;
+            background: #eef0f4;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #1f2329;
+            border-radius: 3px;
+            transition: width 0.25s ease;
+            width: 0%;
+        }
+
+        .key-hint {
+            text-align: center;
+            font-size: 0.72rem;
+            color: #9aa2b1;
+            letter-spacing: 0.3px;
+        }
+
+        @media (max-width: 600px) {
+            .book-header { padding: 12px 16px; }
+            .book-title { font-size: 0.95rem; }
+            .nav-btn { width: 38px; height: 38px; font-size: 1.3rem; border-radius: 10px; }
+            .thumb-item { flex: 0 0 46px; height: 46px; border-radius: 8px; }
+            .comic-viewport { aspect-ratio: 4 / 5; }
+            .key-hint { display: none; }
+            .cover-page { padding: 24px 20px; gap: 12px; }
+            .cover-title { font-size: 1.4rem; }
+            .cover-subtitle { font-size: 0.9rem; }
+            .cover-description { font-size: 0.82rem; }
+        }
+
+        .image-error {
+            text-align: center;
+            padding: 40px 20px;
+            color: #9aa2b1;
+            font-size: 0.9rem;
+            line-height: 1.8;
+        }
+
+        .image-error strong {
+            display: block;
+            color: #1f2329;
+            margin-bottom: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 
+        ✅ 部署说明：
+        - 本 HTML 文件单独保存。
+        - 所有漫画图片（如 page1.jpg, page2.jpg …）以独立文件形式放在同一目录下。
+        - 第 1 页为可编辑封面（标题、副标题、简介），内容自动保存到浏览器 localStorage。
+        - 第 2 页起为漫画图片，文件名在下方 <script> 中的 comicPages 数组里定义。
+        - 没有任何内联 base64 或 data URI，所有图片完全外部引用。
+    -->
+
+    <div class="comic-book" id="comicBook">
+        <div class="book-header">
+            <div class="book-title">
+                <span>📖</span> 千绣万珠|漫画版
+            </div>
+            <div class="page-indicator" id="pageIndicator">
+                第 <strong>1</strong> / <span id="totalPages">1</span> 页
+            </div>
+        </div>
+
+        <div class="comic-viewport" id="viewport">
+            <button class="nav-btn prev" id="prevBtn" aria-label="上一页" disabled>‹</button>
+            <div class="comic-stage" id="comicStage">
+                <!-- 内容由 JS 动态渲染：封面或图片 -->
+            </div>
+            <button class="nav-btn next" id="nextBtn" aria-label="下一页">›</button>
+        </div>
+
+        <div class="book-footer">
+            <div class="thumbnails" id="thumbnails"></div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="key-hint">← → 方向键翻页 · 点击缩略图跳转 · 封面可直接点击编辑</div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ============================================================
+            // ✅ 图片配置 —— 第 1 页是封面（不用图片），第 2 页起是漫画图片
+            //    只需修改下面的数组，填入你的图片文件名（同一目录下）
+            // ============================================================
+            const comicPages = [
+                '1.png',
+                '2.png',
+                '3.png'
+            ];
+
+            // 总页数 = 1 个封面 + 图片数量
+            const total = 1 + comicPages.length;
+
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const pageIndicator = document.getElementById('pageIndicator');
+            const thumbnailsContainer = document.getElementById('thumbnails');
+            const progressFill = document.getElementById('progressFill');
+            const comicStage = document.getElementById('comicStage');
+            const viewport = document.getElementById('viewport');
+
+            let currentIndex = 0; // 0 = 封面
+
+            // ============================================================
+            // 封面内容持久化（localStorage）
+            // ============================================================
+            const STORAGE_KEY = 'comic_cover_data_v1';
+
+            const defaultCover = {
+                title: '千绣万珠',
+                subtitle: '就只是些日常捏 O w O',
+                description: '我是简介\n制作人:毛少/盐巴/葱姜蒜/消食片/\n网页制作:wonderful简介:就只是些日常捏 O w O\n小说版请见:https://wonderful912.github.io/READ/'
+            };
+
+            function loadCoverData() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const data = JSON.parse(raw);
+                        return { ...defaultCover, ...data };
+                    }
+                } catch (e) { /* ignore */ }
+                return { ...defaultCover };
+            }
+
+            function saveCoverData(data) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                } catch (e) { /* ignore */ }
+            }
+
+            let coverData = loadCoverData();
+
+            // ============================================================
+            // 工具函数
+            // ============================================================
+            function getPageNumber(index) { return index + 1; }
+            function isCover(index) { return index === 0; }
+
+            function getPageImage(index) {
+                if (isCover(index)) return null;
+                return comicPages[index - 1];
+            }
+                        // ============================================================
+            // 渲染封面
+            // ============================================================
+            function renderCover() {
+                const coverEl = document.createElement('div');
+                coverEl.className = 'cover-page';
+                coverEl.innerHTML = `
+                    <div class="cover-header">
+                        <span class="cover-badge">漫画版|客户端</span>
+                        <span class="cover-edit-hint">ovo</span>
+                    </div>
+
+                    <div class="cover-field">
+                        <span class="cover-label">awa</span>
+                        <div class="cover-title" contenteditable="true" 
+                             data-placeholder="输入漫画标题" 
+                             data-field="title"></div>
+                    </div>
+
+                    <div class="cover-field">
+                        <span class="cover-label">__________</span>
+                        <div class="cover-subtitle" contenteditable="true" 
+                             data-placeholder="输入副标题" 
+                             data-field="subtitle"></div>
+                    </div>
+
+                    <div class="cover-divider"></div>
+
+                    <div class="cover-field" style="flex:1; min-height:0;">
+                        <span class="cover-label">简介</span>
+                        <div class="cover-description" contenteditable="true" 
+                             data-placeholder="输入简介内容……" 
+                             data-field="description"></div>
+                    </div>
+
+                    <div class="cover-footer">
+                        <span class="cover-meta-item">emm</span>
+                        <span class="cover-meta-item">${comicPages.length} 页漫画</span>
+                    </div>
+                `;
+
+                // 填入已有数据
+                coverEl.querySelectorAll('[data-field]').forEach(el => {
+                    const field = el.dataset.field;
+                    el.textContent = coverData[field] || '';
+                });
+
+                // 绑定输入保存事件
+                coverEl.querySelectorAll('[data-field]').forEach(el => {
+                    const field = el.dataset.field;
+
+                    el.addEventListener('input', () => {
+                        const value = el.innerText.trim();
+                        coverData[field] = value;
+                        saveCoverData(coverData);
+                    });
+
+                    // 粘贴时只保留纯文本，避免带入样式
+                    el.addEventListener('paste', (e) => {
+                        e.preventDefault();
+                        const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+                        document.execCommand('insertText', false, text);
+                    });
+
+                    el.addEventListener('focus', () => {
+                        coverEl.classList.add('editing');
+                    });
+                    el.addEventListener('blur', () => {
+                        coverEl.classList.remove('editing');
+                    });
+                });
+
+                return coverEl;
+            }
+
+            // ============================================================
+            // 渲染图片页
+            // ============================================================
+            function renderImagePage(index) {
+                const img = document.createElement('img');
+                img.className = 'comic-image fade-in';
+                img.src = getPageImage(index);
+                img.alt = `漫画第 ${getPageNumber(index)} 页`;
+                img.loading = 'lazy';
+
+                img.addEventListener('error', function() {
+                    if (!this.dataset.errorShown) {
+                        this.dataset.errorShown = 'true';
+                        this.alt = `无法加载第 ${getPageNumber(index)} 页`;
+                        this.title = `图片文件缺失: ${getPageImage(index)}`;
+                        this.style.opacity = '0.7';
+                        this.style.background = '#f0f2f5';
+                    }
+                });
+
+                img.addEventListener('load', function() {
+                    this.style.opacity = '1';
+                    this.style.background = '#eef0f4';
+                    this.title = '';
+                    delete this.dataset.errorShown;
+                });
+
+                return img;
+            }
+
+            // ============================================================
+            // 渲染当前页
+            // ============================================================
+            function renderStage() {
+                comicStage.innerHTML = '';
+
+                if (total === 0 || (isCover(currentIndex) && comicPages.length === 0)) {
+                    comicStage.innerHTML = `<div class="image-error"><strong>📭 没有漫画图片</strong>请在 comicPages 数组中添加图片文件名</div>`;
+                    return;
+                }
+
+                if (isCover(currentIndex)) {
+                    comicStage.appendChild(renderCover());
+                } else {
+                    comicStage.appendChild(renderImagePage(currentIndex));
+                }
+            }
+
+            // ============================================================
+            // 更新 UI
+            // ============================================================
+            function updateUI() {
+                pageIndicator.innerHTML = `第 <strong>${getPageNumber(currentIndex)}</strong> / <span id="totalPages">${total}</span> 页`;
+
+                prevBtn.disabled = (currentIndex === 0);
+                nextBtn.disabled = (currentIndex === total - 1);
+
+                renderStage();
+
+                const thumbItems = document.querySelectorAll('.thumb-item');
+                thumbItems.forEach((item, idx) => {
+                    if (idx === currentIndex) {
+                        item.classList.add('active');
+                    } else {
+                        item.classList.remove('active');
+                    }
+                });
+
+                const progressPercent = total > 0 ? ((currentIndex + 1) / total) * 100 : 0;
+                progressFill.style.width = progressPercent + '%';
+
+                const activeThumb = document.querySelector(`.thumb-item[data-index="${currentIndex}"]`);
+                if (activeThumb) {
+                    activeThumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                }
+            }
+
+            function goToPage(index) {
+                if (index < 0 || index >= total) return;
+                currentIndex = index;
+                updateUI();
+            }
+
+            function nextPage() {
+                if (currentIndex < total - 1) goToPage(currentIndex + 1);
+            }
+
+            function prevPage() {
+                if (currentIndex > 0) goToPage(currentIndex - 1);
+            }
+
+            // ============================================================
+            // 构建缩略图
+            // ============================================================
+            function buildThumbnails() {
+                thumbnailsContainer.innerHTML = '';
+
+                // 封面缩略图
+                const coverThumb = document.createElement('div');
+                coverThumb.className = 'thumb-item thumb-cover' + (0 === currentIndex ? ' active' : '');
+                coverThumb.setAttribute('data-index', 0);
+                coverThumb.setAttribute('role', 'button');
+                coverThumb.setAttribute('tabindex', '0');
+                coverThumb.setAttribute('aria-label', '跳转到封面');
+                coverThumb.textContent = '封面';
+                coverThumb.addEventListener('click', () => goToPage(0));
+                coverThumb.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        goToPage(0);
+                    }
+                });
+                thumbnailsContainer.appendChild(coverThumb);
+
+                // 图片缩略图
+                comicPages.forEach((pagePath, idx) => {
+                    const pageIndex = idx + 1;
+                    const thumbDiv = document.createElement('div');
+                    thumbDiv.className = 'thumb-item' + (pageIndex === currentIndex ? ' active' : '');
+                    thumbDiv.setAttribute('data-index', pageIndex);
+                    thumbDiv.setAttribute('role', 'button');
+                    thumbDiv.setAttribute('tabindex', '0');
+                    thumbDiv.setAttribute('aria-label', `跳转到第 ${pageIndex + 1} 页`);
+
+                    const thumbImg = document.createElement('img');
+                    thumbImg.src = pagePath;
+                    thumbImg.alt = `第 ${pageIndex + 1} 页缩略图`;
+                    thumbImg.loading = 'lazy';
+                    thumbImg.onerror = function() {
+                        this.style.display = 'none';
+                        const fallback = document.createElement('span');
+                        fallback.textContent = '?';
+                        fallback.style.cssText = 'display:flex;align-items:center;justify-content:center;height:100%;color:#9aa2b1;font-size:1rem;';
+                        thumbDiv.appendChild(fallback);
+                    };
+
+                    thumbDiv.appendChild(thumbImg);
+                    thumbDiv.addEventListener('click', () => goToPage(pageIndex));
+                    thumbDiv.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            goToPage(pageIndex);
+                        }
+                    });
+
+                    thumbnailsContainer.appendChild(thumbDiv);
+                });
+            }
+
+            // ============================================================
+            // 事件绑定
+            // ============================================================
+            function bindEvents() {
+                prevBtn.addEventListener('click', prevPage);
+                nextBtn.addEventListener('click', nextPage);
+
+                window.addEventListener('keydown', (e) => {
+                    const active = document.activeElement;
+                    if (active && active.isContentEditable) return;
+
+                    if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        prevPage();
+                    } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        nextPage();
+                    }
+                });
+
+                let touchStartX = 0;
+                let touchEndX = 0;
+
+                viewport.addEventListener('touchstart', (e) => {
+                    touchStartX = e.changedTouches[0].screenX;
+                }, { passive: true });
+
+                viewport.addEventListener('touchend', (e) => {
+                    const active = document.activeElement;
+                    if (active && active.isContentEditable) return;
+
+                    touchEndX = e.changedTouches[0].screenX;
+                    const diff = touchEndX - touchStartX;
+                    const threshold = 40;
+                    if (Math.abs(diff) > threshold) {
+                        if (diff < 0) {
+                            nextPage();
+                        } else {
+                            prevPage();
+                        }
+                    }
+                }, { passive: true });
+            }
+
+            // ============================================================
+            // 初始化
+            // ============================================================
+            function init() {
+                buildThumbnails();
+                bindEvents();
+                goToPage(0);
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
